@@ -1,6 +1,6 @@
 # Synthetic ServiceNow-style CMDB
 
-The supplied DDL is preserved in `schema.sql` (the initially uploaded filename was `schmea.sql`). The scripts use only Python's standard library and deterministic seeded data generation.
+The supplied DDL is preserved in `schema.sql` . The scripts use only Python's standard library and deterministic seeded data generation.
 
 ```powershell
 python init_db.py --db cmdb.db --force

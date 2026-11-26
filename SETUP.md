@@ -6,14 +6,34 @@ These are the steps to run the project after cloning it on a new system.
 
 From the repository root:
 
+PowerShell:
+
 ```powershell
 py -m venv .venv
 .\.venv\Scripts\Activate.ps1
 ```
 
+Command Prompt (`cmd.exe`):
+
+```cmd
+py -m venv .venv
+.venv\Scripts\activate.bat
+```
+
 ## 2. Generate and validate the SQLite CMDB
 
+PowerShell:
+
 ```powershell
+cd database
+python init_db.py --db cmdb.db --force
+python populate_db.py --db cmdb.db --seed 42 --scale small
+python validate_db.py --db cmdb.db
+```
+
+Command Prompt (`cmd.exe`):
+
+```cmd
 cd database
 python init_db.py --db cmdb.db --force
 python populate_db.py --db cmdb.db --seed 42 --scale small
@@ -37,9 +57,19 @@ Install Neo4j Desktop, create a local DBMS, and start it. Note the:
 
 ## 4. Configure the graph loader
 
+PowerShell:
+
 ```powershell
 cd ..\knowledge_graph
 Copy-Item .env.example .env
+notepad .env
+```
+
+Command Prompt (`cmd.exe`):
+
+```cmd
+cd ..\knowledge_graph
+copy .env.example .env
 notepad .env
 ```
 
@@ -57,13 +87,17 @@ WIPE_ON_INIT=false
 
 ## 5. Install dependencies
 
-```powershell
+PowerShell or Command Prompt:
+
+```cmd
 python -m pip install -r requirements.txt
 ```
 
 ## 6. Initialize and load Neo4j
 
-```powershell
+PowerShell or Command Prompt:
+
+```cmd
 python init_graph.py
 python load_graph.py
 ```
@@ -102,3 +136,24 @@ RETURN layer, total;
 ```
 
 The document-aligned analysis queries are in `knowledge_graph/queries.cypher`.
+
+## 8. Commit the project to GitHub
+
+The generated SQLite database and local Neo4j export are intentionally excluded by `.gitignore`. From the repository root, run:
+
+```cmd
+git status
+git add .gitignore SETUP.md database knowledge_graph
+git commit -m "Add CMDB database and knowledge graph pipeline"
+git push origin main
+```
+
+The GitHub repository will include the source/configuration files, including `database/schema.sql`, but not:
+
+```text
+database/cmdb.db
+knowledge_graph/.env
+knowledge_graph/export/
+```
+
+If the repository uses a different branch, replace `main` in the push command with that branch name.

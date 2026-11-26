@@ -2,8 +2,8 @@
 
 This pipeline reads the SQLite database in `../database/cmdb.db` and writes to a local Neo4j Desktop database. `queries.cypher` contains the document-aligned Q1-Q22 acceptance queries.
 
-1. Install Neo4j Desktop, create and start a local DBMS, and note its Bolt URI (normally `bolt://localhost:7687`) and password.
-2. Copy `.env.example` to `.env` and fill in `NEO4J_PASSWORD`.
+1. Install Neo4j Desktop, create and start a local DBMS, and note its connection URI (normally `://localhost:7687`) and password.
+2. Copy  to `.env` and fill in `NEO4J_PASSWORD`.
 3. Install dependencies: `python -m pip install -r requirements.txt`.
 4. Initialize constraints and indexes: `python init_graph.py`.
 5. Load data: `python load_graph.py`.
