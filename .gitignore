@@ -1,0 +1,5 @@
+knowledge_graph/export/
+database/*.db
+knowledge_graph/.env
+__pycache__/
+*.py[cod]
