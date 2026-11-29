@@ -46,3 +46,7 @@ MATCH (a:ApplicationLayer)
 WHERE NOT (a)-[]-(i:InfrastructureLayer)
 RETURN a;
 ```
+
+## Live SQLite-to-Neo4j sync
+
+After the initial load, start the mapper with `python sync_changes.py`. It installs an idempotent `change_log` queue and introspected INSERT/UPDATE/DELETE triggers, then polls for changes. Use `python sync_changes.py --reinstall` after a schema change, `--reset` to wipe/reload, or `--check` to inspect pending changes. In another terminal, edit the SQLite database through Python's built-in `sqlite3` module or DB Browser for SQLite. Only one mapper instance is supported and polling adds up to the configured interval of latency.

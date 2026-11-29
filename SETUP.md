@@ -2,6 +2,18 @@
 
 These are the steps to run the project after cloning it on a new system.
 
+For a single-command setup after creating `knowledge_graph/.env`, run from the repository root:
+
+```cmd
+python run_pipeline.py
+```
+
+This installs dependencies, generates the SQLite database if missing, validates it, initializes and loads Neo4j, and starts live synchronization. To regenerate the SQLite database:
+
+```cmd
+python run_pipeline.py --rebuild-db --seed 42 --scale small
+```
+
 ## 1. Create the Python environment
 
 From the repository root:
@@ -157,3 +169,32 @@ knowledge_graph/export/
 ```
 
 If the repository uses a different branch, replace `main` in the push command with that branch name.
+
+## Live SQLite-to-Neo4j sync
+
+After the initial `load_graph.py` run, start the mapper:
+
+```cmd
+cd knowledge_graph
+python sync_changes.py
+```
+
+In a second Command Prompt, edit `database\cmdb.db` through Python's built-in `sqlite3` module or DB Browser for SQLite. The mapper will process the resulting change-log events.
+
+Use `python sync_changes.py --reset` to wipe and reload, `--check` to inspect pending changes, and `--reinstall` to recreate triggers after a schema change. Only one mapper instance is supported and polling normally adds up to one second of latency.
+
+## Final step: run the complete pipeline
+
+After creating and filling in `knowledge_graph\.env`, you can run the complete workflow from the repository root with one command:
+
+```cmd
+python run_pipeline.py
+```
+
+This installs dependencies, generates the SQLite database if it does not exist, validates it, initializes Neo4j, loads the graph, and starts live synchronization. To regenerate the SQLite database from scratch:
+
+```cmd
+python run_pipeline.py --rebuild-db --seed 42 --scale small
+```
+
+Press `Ctrl+C` to stop the live synchronization process.
