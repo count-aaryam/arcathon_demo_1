@@ -29,6 +29,7 @@ def main():
    cols=['sys_id']; vals=[x]
    if t=='cmdb_ci_computer': cols += ['os','os_version','cpu_count','cpu_core_count','ram_mb','disk_space_gb','virtual']; vals += ['Linux','5.15',8,16,32768,500,0]
    if t=='cmdb_ci_appl': cols += ['version','tcp_port','install_directory']; vals += ['1.0',8080,'/opt/app']
+   if t=='cmdb_ci_service': cols += ['service_classification','business_criticality','used_for']; vals += ['Technical',r.choice(['1 - most critical','2 - high','3 - medium','4 - least critical']),'Production']
    ins(t,cols,[vals])
   return x
  n={'small':3,'medium':12,'large':60}[a.scale]; services=[]

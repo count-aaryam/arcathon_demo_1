@@ -6,7 +6,7 @@ from typing import Any
 from neo4j import GraphDatabase
 from neo4j.exceptions import AuthError, ServiceUnavailable
 from config import settings
-from load_graph import resolve_choices
+from load_graph import merged_ci_row, resolve_choices
 from mapping import ENTITY_LABELS, MAPPED_CI_TABLES, REFERENCE_EDGES, REL_TYPES
 
 LOG = logging.getLogger("cmdb-sync")
@@ -128,7 +128,11 @@ def apply_event(tx: Any, db: sqlite3.Connection, event: sqlite3.Row) -> None:
         else:
             current = db.execute(f"SELECT * FROM {qi(table)} WHERE sys_id=?", (sid,)).fetchone()
             if current:
-                upsert_node(tx, db, table, dict(current)); refresh_references(tx, db, table, sid)
+                if table.startswith("cmdb_ci_") or table == "service_offering":
+                    base=db.execute("SELECT * FROM cmdb_ci WHERE sys_id=?",(sid,)).fetchone()
+                    if base: upsert_node(tx, db, "cmdb_ci", merged_ci_row(db,base))
+                else: upsert_node(tx, db, table, dict(current))
+                refresh_references(tx, db, table, sid)
 
 def main() -> None:
     parser = argparse.ArgumentParser(); parser.add_argument("--reinstall", action="store_true"); parser.add_argument("--reset", action="store_true"); parser.add_argument("--check", action="store_true"); args = parser.parse_args()

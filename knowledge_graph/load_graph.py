@@ -8,11 +8,21 @@ SERVICE_LABELS={'Service','BusinessService','ServiceOffering','ApplicationServic
 APPLICATION_LABELS={'Application','BusinessApplication','AppServer','WebServer','Tomcat'}
 ORG_LABELS={'Company','Location','Department','CostCenter','User','Group','ProductModel','SoftwareModel'}
 def resolve_choices(db, table, values):
- choices={(r['element'],r['value']):r['label'] for r in db.execute('SELECT element,value,label FROM sys_choice WHERE tbl=?',(table,))}
+ choices={(r['element'],r['value']):r['label'] for r in db.execute('SELECT element,value,label FROM sys_choice WHERE tbl IN (?,?)',(table,'cmdb_ci'))}
  for field in ('operational_status','install_status','environment','business_criticality'):
   if field in values and values[field] is not None:
    raw=str(values[field]); values[field+'_code']=raw; values[field]=choices.get((field,raw),raw)
  return values
+def lineage_tables(db, class_name):
+ parents={r['name']:r['super_class'] for r in db.execute('SELECT name,super_class FROM sys_db_object')}; chain=[]; cur=class_name
+ while cur: chain.append(cur); cur=parents.get(cur)
+ return list(reversed(chain))
+def merged_ci_row(db, base):
+ values={k:v for k,v in dict(base).items() if v is not None}; class_name=values.get('sys_class_name','cmdb_ci')
+ for table in lineage_tables(db,class_name)[1:]:
+  row=db.execute(f'SELECT * FROM "{table}" WHERE sys_id=?',(values['sys_id'],)).fetchone()
+  if row: values.update({k:v for k,v in dict(row).items() if v is not None})
+ return resolve_choices(db,'cmdb_ci',values)
 def main()->None:
  p=argparse.ArgumentParser(); p.add_argument('--batch-size',type=int); p.add_argument('--only',choices=['nodes','edges']); p.add_argument('--dry-run',action='store_true'); a=p.parse_args(); s=settings(); batch=a.batch_size or s['batch_size']; t=time.time(); db=sqlite3.connect(f'file:{s["sqlite_path"]}?mode=ro',uri=True); db.row_factory=sqlite3.Row
  print('SQLite:',s['sqlite_path']); print('Tables:',db.execute("select count(*) from sqlite_master where type='table'").fetchone()[0]); print('Batch size:',batch)
@@ -35,7 +45,7 @@ def main()->None:
      print(f'Loaded {label} nodes:',len(entity_rows))
     rows=[]
     for record in db.execute('select * from cmdb_ci'):
-     values=resolve_choices(db,'cmdb_ci',{k:v for k,v in dict(record).items() if v is not None}); rows.append({'sys_id':values.pop('sys_id'),'props':values,'sys_class_name':record['sys_class_name']})
+     values=merged_ci_row(db,record); rows.append({'sys_id':values.pop('sys_id'),'props':values,'sys_class_name':record['sys_class_name']})
     neo.execute_write(lambda tx: tx.run('UNWIND $rows AS row MERGE (n:CI {sys_id:row.sys_id}) SET n += row.props',rows=rows).consume())
     classes={r['name']:r['super_class'] for r in db.execute('select name,super_class from sys_db_object')}
     labels={r['name']:r['label'] for r in db.execute('select name,label from sys_db_object')}
